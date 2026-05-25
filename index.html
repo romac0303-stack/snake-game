@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Snake Game</title>
+
+<style>
+  body {
+    background: black;
+    color: white;
+    text-align: center;
+    font-family: Arial;
+  }
+
+  h1 {
+    margin-top: 20px;
+  }
+
+  canvas {
+    border: 2px solid white;
+    margin-top: 10px;
+  }
+
+  .info {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>🐍 Snake Game</h1>
+<div class="info">방향키를 누르면 시작됩니다</div>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<script>
+let canvas = document.getElementById("game");
+let ctx = canvas.getContext("2d");
+
+let box = 20;
+let snake;
+let direction;
+let food;
+let game;
+let score;
+let speed;
+let highScore = localStorage.getItem("highScore") || 0;
+
+function initGame() {
+  snake = [{x: 200, y: 200}];
+  direction = "";
+  score = 0;
+  speed = 120;
+
+  food = {
+    x: Math.floor(Math.random()*20)*box,
+    y: Math.floor(Math.random()*20)*box
+  };
+}
+
+document.addEventListener("keydown", changeDirection);
+
+function changeDirection(event){
+  if(event.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+  if(event.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+  if(event.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+  if(event.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+
+  if(!game){
+    startGame();
+  }
+}
+
+function draw(){
+  ctx.fillStyle = "black";
+  ctx.fillRect(0,0,400,400);
+
+  // 점수 표시
+  ctx.fillStyle = "white";
+  ctx.font = "16px Arial";
+  ctx.fillText("Score: " + score, 10, 20);
+  ctx.fillText("High: " + highScore, 300, 20);
+
+  // 뱀
+  for(let i=0;i<snake.length;i++){
+    ctx.fillStyle = "lime";
+    ctx.fillRect(snake[i].x, snake[i].y, box, box);
+  }
+
+  // 먹이
+  ctx.fillStyle = "red";
+  ctx.fillRect(food.x, food.y, box, box);
+
+  let headX = snake[0].x;
+  let headY = snake[0].y;
+
+  if(direction === "") return;
+
+  if(direction === "LEFT") headX -= box;
+  if(direction === "UP") headY -= box;
+  if(direction === "RIGHT") headX += box;
+  if(direction === "DOWN") headY += box;
+
+  // 충돌 체크
+  if(headX < 0 || headY < 0 || headX >= 400 || headY >= 400 ||
+     snake.some((s, i) => i !== 0 && s.x === headX && s.y === headY)){
+    
+    if(score > highScore){
+      highScore = score;
+      localStorage.setItem("highScore", highScore);
+    }
+
+    clearInterval(game);
+    game = null;
+
+    ctx.fillStyle = "white";
+    ctx.font = "20px Arial";
+    ctx.fillText("Game Over!", 140, 170);
+    ctx.fillText("Score: " + score, 140, 200);
+    ctx.fillText("High: " + highScore, 140, 230);
+    ctx.fillText("Press Arrow Key", 110, 260);
+    return;
+  }
+
+  // 먹이 먹기
+  if(headX === food.x && headY === food.y){
+    food = {
+      x: Math.floor(Math.random()*20)*box,
+      y: Math.floor(Math.random()*20)*box
+    };
+    score += 1;
+
+    if(speed > 50){
+      speed -= 5;
+      clearInterval(game);
+      game = setInterval(draw, speed);
+    }
+
+  } else {
+    snake.pop();
+  }
+
+  snake.unshift({x: headX, y: headY});
+}
+
+function startGame(){
+  initGame();
+  game = setInterval(draw, speed);
+}
+
+startGame();
+</script>
+
+</body>
+</html>
